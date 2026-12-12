@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Logbook endoscopie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6470,#9aa3ad);--line:light-dark(#e4e7eb,#262d35);--card:light-dark(#f5f6f8,#171d23);--acc:#ffd84a;--accInk:#101418;--blue:light-dark(#0b4f8a,#7fb3e6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{color:#c1121f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--ink);color:var(--bg);padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+header h1{font-size:30px;font-weight:800}
+header p{margin:4px 0 0;opacity:.75;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpi{border-radius:12px;padding:10px 12px;background:rgba(127,127,127,.18)}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.kpi span{font-size:12px;opacity:.8}
+.kpi.hl{background:var(--acc);color:var(--accInk)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;min-height:60px;font-weight:700;color:var(--mut);cursor:pointer}
+nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+section[hidden]{display:none}
+</style>
+<header><div class="wrap">
+<h1>Logbook endoscopie</h1>
+<p id="sub">Chargement…</p>
+<div class="kpis">
+<div class="kpi hl"><b id="kTot">–</b><span>examens</span></div>
+<div class="kpi"><b id="kAuto">–</b><span>en autonomie</span></div>
+<div class="kpi"><b id="kCec">–</b><span>taux cæcal</span></div>
+</div>
+</div></header>
+
+<style>
+.bar{display:flex;gap:8px;margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.item{border-bottom:1px solid var(--line);padding:12px 2px;cursor:pointer}
+.item .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.item .m{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card);margin:4px 4px 0 0}
+.tag.g{background:var(--acc);color:var(--accInk)}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+</style>
+<main>
+<section id="v-list"><div class="wrap">
+<div class="bar"><input id="q" type="search" placeholder="Rechercher : patient, indication, geste…" aria-label="Rechercher"></div>
+<div class="chips" id="fType"></div>
+<div id="list"></div>
+<div style="text-align:center;margin:14px 0"><button class="btn" id="more" hidden>Afficher plus</button></div>
+</div></section>
+
+<style>
+.grp{margin-top:6px}
+.grp h3{font-size:13px;color:var(--mut);margin:12px 0 2px;font-weight:700}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.8fr);gap:10px}
+.seg{display:flex;gap:6px}
+.seg .chip{flex:1}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ph div{position:relative}
+.ph img{width:88px;height:88px;object-fit:cover;border-radius:10px;display:block}
+.ph button{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+.actions .pri{flex:1}
+#comboBox[hidden]{display:none}
+</style>
+<section id="v-form" hidden><div class="wrap">
+<h2 id="fTitle" style="font-size:24px;margin-top:18px">Nouvel examen</h2>
+<form id="form" autocomplete="off">
+<label for="fType2">Type d'examen</label>
+<select id="fType2"></select>
+<label>Mode</label>
+<div class="seg" id="fMode"></div>
+<label>Anesthésie</label>
+<div class="seg" id="fAnes"></div>
+<div class="row2">
+<div><label for="fDate">Date</label><input id="fDate" type="date" required></div>
+<div><label for="fPat">N° patient</label><input id="fPat" inputmode="numeric"></div>
+</div>
+<div class="row2">
+<div><label for="fAge">Âge</label><input id="fAge" inputmode="numeric"></div>
+<div><label>Sexe</label><div class="seg" id="fSex"></div></div>
+</div>
+<label for="fInd">Indication</label>
+<input id="fInd" list="dlInd">
+<datalist id="dlInd"></datalist>
+<label id="lDepth">Profondeur atteinte</label>
+<div class="chips" id="dChips"></div>
+<input id="fDepth" placeholder="Autre (ex. 40 cm de la marge anale)" hidden>
+<div id="comboBox" hidden>
+<label>Profondeur coloscopie</label>
+<div class="chips" id="dChips2"></div>
+<input id="fDepth2" placeholder="Autre (ex. 40 cm de la marge anale)" hidden>
+</div>
+<label>Gestes</label>
+<div id="fGestes"></div>
+<label for="fNote">Note / résultat</label>
+<textarea id="fNote"></textarea>
+<div class="row2">
+<div><label for="fScan">Scanner</label><textarea id="fScan"></textarea></div>
+<div><label for="fLabs">Biologie</label><textarea id="fLabs"></textarea></div>
+</div>
+<label for="fPhoto">Photos</label>
+<input id="fPhoto" type="file" accept="image/*" multiple>
+<div class="ph" id="fPh"></div>
+<div class="actions">
+<button type="submit" class="btn pri">Enregistrer</button>
+<button type="button" class="btn" id="cancel">Annuler</button>
+<button type="button" class="btn danger" id="del" hidden>Supprimer</button>
+</div>
+</form>
+</div></section>
+
+<style>
+.card{background:var(--card);border-radius:14px;padding:16px;margin:16px 0}
+.card h2{font-size:18px;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb i{display:block;height:12px;border-radius:6px;background:var(--blue)}
+.hb.a i{background:var(--acc)}
+.hb b{text-align:right}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.big{font-size:44px;font-weight:800;line-height:1}
+.msg{font-size:14px;margin-top:10px;font-weight:600}
+</style>
+<section id="v-stats" hidden><div class="wrap">
+<div class="card">
+<h2>Taux d'intubation cæcale</h2>
+<div class="big" id="sCec">–</div>
+<p class="note" id="sCecN"></p>
+<p class="note">Cible ESGE (mesures de performance de la coloscopie, 2017) : ≥ 90 %. Calcul sur les coloscopies (hors rectosigmoïdoscopies), à partir du champ « profondeur ».</p>
+</div>
+<div class="card"><h2>Par type d'examen</h2><div id="sType"></div></div>
+<div class="card"><h2>Anesthésie</h2><div id="sAnes"></div></div>
+<div class="card"><h2>Gestes réalisés</h2><div id="sGest"></div></div>
+<div class="card"><h2>Par mois</h2><div id="sMonth"></div></div>
+<div class="card">
+<h2>Notes</h2>
+<textarea id="gNotes" placeholder="Notes générales"></textarea>
+</div>
+<div class="card">
+<h2>Sauvegarde</h2>
+<p class="note" style="margin-top:0">Les données restent sur cet appareil, dans ce navigateur. Exportez régulièrement. L'import accepte les sauvegardes de l'ancienne application.</p>
+<div class="actions" style="margin:12px 0 0">
+<button class="btn pri" id="exp">Exporter (.json)</button>
+<button class="btn" id="impB">Importer</button>
+<input id="imp" type="file" accept="application/json,.json" hidden>
+</div>
+<div class="seg" id="impMode" style="margin-top:10px"></div>
+<p class="msg" id="impMsg"></p>
+</div>
+</div></section>
+</main>
+
+<nav>
+<button data-v="list" aria-current="true">Journal</button>
+<button data-v="form">+ Nouveau</button>
+<button data-v="stats">Statistiques</button>
+</nav>
+
+<script>
+{
+const TYPES=['Gastroscopie','Coloscopie','Rectosigmoïdoscopie','Gastroscopie + Coloscopie'];
+const ANES=['Générale','Locale','Sans'];
+function norm(E){E.forEach(e=>{if(e.anesthesie===undefined){const m=/\s*\(anesth[ée]sie locale\)/i.exec(e.type||'');if(m){e.type=e.type.replace(m[0],'');e.anesthesie='Locale'}else e.anesthesie=/^(gastro|colo)/i.test(e.type||'')?'Générale':''}});return E}
+const GROUPS=[
+ ['Diagnostic',['Biopsie']],
+ ['Hémostase',["Injection d'épinéphrine",'Clips','OTSC','Coagulation thermique','APC','Hemospray','Endoloop']],
+ ['Varices',['Ligature de varices','Sclérothérapie','Injection de colle']],
+ ['Résection',['Polypectomie','Mucosectomie']],
+ ['Sténoses',['Dilatation','Prothèse digestive']],
+ ['Autres',['Extraction de corps étranger','Gastrostomie (GPE)','Sonde naso-jéjunale','Exsufflation de volvulus','Tatouage','Ligature hémorroïdaire']]
+];
+const UP=['Œsophage','Estomac','Bulbe','D2'];
+const LOW=['Rectum','Sigmoïde','Côlon gauche','Côlon transverse','Côlon droit','Cæcum','Iléon'];
+const depthsFor=t=>/^gastro/i.test(t||'')?UP:LOW;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const isColo=t=>/^coloscopie/i.test(t||'');
+const cecal=p=>/c[aæ]e?cum|caecum|il[ée]on/i.test(p||'');
+
+let DB={entries:[],notes:'',photos:{}};
+let idb=null;
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('endo-logbook',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function load(){return new Promise(r=>{
+ if(!idb){try{const s=localStorage.getItem('endo-logbook');r(s?JSON.parse(s):null)}catch(e){r(null)}return}
+ try{const q=idb.transaction('kv').objectStore('kv').get('data');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function save(){
+ if(idb){try{idb.transaction('kv','readwrite').objectStore('kv').put(DB,'data')}catch(e){}}
+ else{try{localStorage.setItem('endo-logbook',JSON.stringify(DB))}catch(e){}}
+}
+
+/* ---------- navigation ---------- */
+function show(v){
+ for(const s of ['list','form','stats'])$('v-'+s).hidden=s!==v;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form')openForm(null);else{show(b.dataset.v);if(b.dataset.v==='stats')renderStats()}});
+
+/* ---------- header ---------- */
+function renderHead(){
+ const E=DB.entries,n=E.length;
+ $('kTot').textContent=n;
+ $('kAuto').textContent=n?Math.round(100*E.filter(e=>e.mode==='Autonome').length/n)+' %':'–';
+ const C=E.filter(e=>isColo(e.type));
+ $('kCec').textContent=C.length?Math.round(100*C.filter(e=>cecal(e.profondeur)).length/C.length)+' %':'–';
+ const ds=E.map(e=>e.date).filter(Boolean).sort();
+ $('sub').textContent=n?`Du ${fmt(ds[0])} au ${fmt(ds[ds.length-1])}`:'Aucun examen enregistré';
+}
+const fmt=d=>{if(!d)return'';const[y,m,j]=d.split('-');return `${j}/${m}/${y}`};
+
+/* ---------- list ---------- */
+let fT='Tous',limit=60;
+function renderFilters(){
+ const opts=['Tous','Gastroscopie','Coloscopie','Rectosigmoïdoscopie','Avec gestes'];
+ $('fType').innerHTML=opts.map(o=>`<button class="chip" aria-pressed="${o===fT}" data-f="${esc(o)}">${esc(o)}</button>`).join('');
+ $('fType').querySelectorAll('button').forEach(b=>b.onclick=()=>{fT=b.dataset.f;limit=60;renderFilters();renderList()});
+}
+function renderList(){
+ const q=$('q').value.trim().toLowerCase();
+ let E=[...DB.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+ if(fT==='Avec gestes')E=E.filter(e=>(e.gestes||[]).length);
+ else if(fT!=='Tous')E=E.filter(e=>(e.type||'').startsWith(fT));
+ if(q)E=E.filter(e=>[e.patient,e.indication,e.type,e.profondeur,e.note,(e.gestes||[]).join(' ')].join(' ').toLowerCase().includes(q));
+ $('list').innerHTML=E.length?E.slice(0,limit).map(e=>`<div class="item" data-id="${e.id}" role="button" tabindex="0">
+ <div class="t"><span>${esc(e.type)}</span><span class="m">${esc(fmt(e.date))}</span></div>
+ <div class="m">${esc([e.patient&&'Pt '+e.patient,e.age&&e.age+' ans',e.sex,e.mode,e.anesthesie&&'AG'.replace('AG',e.anesthesie==='Générale'?'AG':e.anesthesie==='Locale'?'AL':'Sans anesthésie')].filter(Boolean).join(' · '))}</div>
+ <div class="m">${esc(e.indication||'')}${e.profondeur?' → '+esc(e.profondeur):''}</div>
+ <div>${(e.gestes||[]).map(g=>`<span class="tag g">${esc(g)}</span>`).join('')}${e.comboId?'<span class="tag">Même séance</span>':''}${(DB.photos[e.id]||[]).length?`<span class="tag">${DB.photos[e.id].length} photo(s)</span>`:''}</div>
+ </div>`).join(''):'<p class="empty">Aucun examen.</p>';
+ $('more').hidden=E.length<=limit;
+ $('list').querySelectorAll('.item').forEach(el=>{const f=()=>openForm(+el.dataset.id);el.onclick=f;el.onkeydown=k=>{if(k.key==='Enter')f()}});
+}
+$('q').oninput=()=>{limit=60;renderList()};
+$('more').onclick=()=>{limit+=60;renderList()};
+
+/* ---------- form ---------- */
+let cur=null,selG=new Set(),photos=[],mode='Autonome',sex='',anes='Générale',delArm=false;
+$('fType2').innerHTML=TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+function seg(el,vals,get,set){el.innerHTML=vals.map(v=>`<button type="button" class="chip" aria-pressed="${v===get()}" data-v="${esc(v)}">${esc(v)}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(get()===b.dataset.v&&el.id==='fSex'?'':b.dataset.v);seg(el,vals,get,set)})}
+function renderGestes(){
+ const known=new Set(GROUPS.flatMap(g=>g[1]));
+ const extra=[...selG].filter(g=>!known.has(g));
+ const gs=extra.length?[...GROUPS,['Autres (anciens)',extra]]:GROUPS;
+ $('fGestes').innerHTML=gs.map(([h,l])=>`<div class="grp"><h3>${esc(h)}</h3><div class="chips">${l.map(g=>`<button type="button" class="chip" aria-pressed="${selG.has(g)}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div></div>`).join('');
+ $('fGestes').querySelectorAll('button').forEach(b=>b.onclick=()=>{const g=b.dataset.g;selG.has(g)?selG.delete(g):selG.add(g);b.setAttribute('aria-pressed',selG.has(g))});
+}
+function renderPh(){
+ $('fPh').innerHTML=photos.map((p,i)=>`<div><img src="${esc(p)}" alt="Photo ${i+1}"><button type="button" data-i="${i}" aria-label="Retirer">×</button></div>`).join('');
+ $('fPh').querySelectorAll('button').forEach(b=>b.onclick=()=>{photos.splice(+b.dataset.i,1);renderPh()});
+}
+let dep1='',dep2='';
+function depthChips(el,inp,list,get,set){
+ const v=get(),other=v&&!list.includes(v);
+ inp.hidden=!other;if(other)inp.value=v;
+ el.innerHTML=[...list,'Autre…'].map(o=>`<button type="button" class="chip" aria-pressed="${o==='Autre…'?other||!inp.hidden:o===v}" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const o=b.dataset.v;
+  if(o==='Autre…'){inp.hidden=false;set(inp.value.trim()||' ');inp.focus()}
+  else{inp.hidden=true;inp.value='';set(get()===o?'':o)}
+  depthChips(el,inp,list,get,set);
+ });
+ inp.oninput=()=>set(inp.value);
+}
+function renderDepths(){
+ const t=$('fType2').value,c=t==='Gastroscopie + Coloscopie';
+ $('comboBox').hidden=!c;$('lDepth').textContent=c?'Profondeur gastroscopie':'Profondeur atteinte';
+ depthChips($('dChips'),$('fDepth'),c?UP:depthsFor(t),()=>dep1,v=>dep1=v);
+ if(c)depthChips($('dChips2'),$('fDepth2'),LOW,()=>dep2,v=>dep2=v);
+}
+function comboToggle(){renderDepths()}
+$('fType2').onchange=()=>{dep1='';dep2='';$('fDepth').value='';$('fDepth2').value='';renderDepths()};
+function fillDatalists(){
+ const cnt=k=>{const m={};DB.entries.forEach(e=>{const v=(e[k]||'').trim();if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
+ $('dlInd').innerHTML=cnt('indication').slice(0,40).map(v=>`<option value="${esc(v)}">`).join('');
+}
+function openForm(id){
+ cur=id==null?null:DB.entries.find(e=>e.id===id)||null;
+ const e=cur||{type:'Gastroscopie',mode:'Autonome',date:today(),gestes:[]};
+ $('fTitle').textContent=cur?'Modifier l\'examen':'Nouvel examen';
+ const types=TYPES.includes(e.type)?TYPES:[...TYPES,e.type];
+ $('fType2').innerHTML=(cur?types.filter(t=>t!=='Gastroscopie + Coloscopie'):types).map(t=>`<option>${esc(t)}</option>`).join('');
+ $('fType2').value=e.type;
+ mode=e.mode||'Autonome';sex=e.sex||'';anes=cur?(e.anesthesie||''):'Générale';
+ seg($('fAnes'),ANES,()=>anes,v=>anes=v);
+ seg($('fMode'),['Autonome','Supervisé'],()=>mode,v=>mode=v);
+ seg($('fSex'),['M','F'],()=>sex,v=>sex=v);
+ $('fDate').value=e.date||today();$('fPat').value=e.patient||'';$('fAge').value=e.age||'';
+ $('fInd').value=e.indication||'';dep1=e.profondeur||'';dep2='';$('fDepth').value='';$('fDepth2').value='';
+ $('fNote').value=e.note||'';$('fScan').value=e.scanner||'';$('fLabs').value=e.labs||'';
+ selG=new Set(e.gestes||[]);photos=[...(cur&&DB.photos[cur.id]||[])];
+ delArm=false;$('del').hidden=!cur;$('del').textContent='Supprimer';
+ fillDatalists();renderGestes();renderPh();comboToggle();show('form');
+}
+$('cancel').onclick=()=>show('list');
+$('del').onclick=()=>{
+ if(!delArm){delArm=true;$('del').textContent='Confirmer la suppression';return}
+ DB.entries=DB.entries.filter(e=>e.id!==cur.id);delete DB.photos[cur.id];save();refresh();show('list');
+};
+$('fPhoto').onchange=async ev=>{
+ for(const f of ev.target.files){photos.push(await shrink(f))}
+ ev.target.value='';renderPh();
+};
+function shrink(f){return new Promise(r=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);r('')};im.src=u})}
+$('form').onsubmit=ev=>{
+ ev.preventDefault();
+ const base={mode,anesthesie:anes,patient:$('fPat').value.trim(),age:$('fAge').value.trim(),sex,date:$('fDate').value,indication:$('fInd').value.trim(),gestes:[...selG],note:$('fNote').value.trim(),scanner:$('fScan').value.trim(),labs:$('fLabs').value.trim()};
+ const ph=photos.filter(Boolean);
+ const setPh=(id)=>{if(ph.length){DB.photos[id]=ph}else delete DB.photos[id]};
+ const t=$('fType2').value;
+ if(cur){
+  Object.assign(cur,base,{type:t,profondeur:dep1.trim(),photoCount:ph.length});setPh(cur.id);
+ }else if(t==='Gastroscopie + Coloscopie'){
+  const id=Date.now();
+  DB.entries.push({id,type:'Gastroscopie',...base,profondeur:dep1.trim(),photoCount:ph.length,comboId:id});
+  DB.entries.push({id:id+1,type:'Coloscopie',...base,gestes:[...selG],profondeur:dep2.trim(),photoCount:0,comboId:id});
+  setPh(id);
+ }else{
+  const id=Date.now();DB.entries.push({id,type:t,...base,profondeur:dep1.trim(),photoCount:ph.length});setPh(id);
+ }
+ save();refresh();show('list');
+};
+
+/* ---------- stats ---------- */
+function bars(el,pairs,cls=''){
+ const mx=Math.max(1,...pairs.map(p=>p[1]));
+ el.innerHTML=pairs.length?pairs.map(([k,v])=>`<div class="hb ${cls}"><span>${esc(k)}</span><i style="width:${(100*v/mx).toFixed(1)}%"></i><b>${v}</b></div>`).join(''):'<p class="note">Aucune donnée.</p>';
+}
+const count=arr=>{const m={};arr.forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+function renderStats(){
+ const E=DB.entries,C=E.filter(e=>isColo(e.type)),ok=C.filter(e=>cecal(e.profondeur)).length;
+ $('sCec').textContent=C.length?Math.round(100*ok/C.length)+' %':'–';
+ $('sCecN').textContent=C.length?`${ok} coloscopies complètes sur ${C.length}`:'';
+ bars($('sType'),count(E.map(e=>e.type)));
+ bars($('sAnes'),count(E.map(e=>e.anesthesie||'Non précisé')));
+ bars($('sGest'),count(E.flatMap(e=>e.gestes||[])),'a');
+ const mo=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+ const m=count(E.map(e=>(e.date||'').slice(0,7)).filter(Boolean)).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[mo[+k.slice(5)-1]+' '+k.slice(0,4),v]);
+ bars($('sMonth'),m);
+ $('gNotes').value=DB.notes||'';
+}
+$('gNotes').oninput=()=>{DB.notes=$('gNotes').value;save()};
+
+/* ---------- backup ---------- */
+let impMode='Fusionner';
+seg($('impMode'),['Fusionner','Remplacer tout'],()=>impMode,v=>impMode=v);
+$('exp').onclick=()=>{
+ const blob=new Blob([JSON.stringify(DB)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`endoscopy-logbook-backup-${today()}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ $('impMsg').textContent='Export lancé.';
+};
+$('impB').onclick=()=>$('imp').click();
+$('imp').onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());
+  if(!Array.isArray(d.entries))throw 0;
+  norm(d.entries);
+  if(impMode==='Remplacer tout'){DB={entries:d.entries,notes:d.notes||'',photos:d.photos||{}}}
+  else{
+   const ids=new Set(DB.entries.map(e=>e.id));let n=0;
+   d.entries.forEach(e=>{if(!ids.has(e.id)){DB.entries.push(e);n++}});
+   Object.entries(d.photos||{}).forEach(([k,v])=>{if(!DB.photos[k])DB.photos[k]=v});
+   if(d.notes&&!DB.notes)DB.notes=d.notes;
+   $('impMsg').textContent=`${n} examen(s) ajouté(s), ${d.entries.length-n} déjà présent(s).`;
+  }
+  if(impMode==='Remplacer tout')$('impMsg').textContent=`${DB.entries.length} examens importés.`;
+  save();refresh();renderStats();
+ }catch(e){$('impMsg').textContent='Fichier non reconnu.'}
+};
+
+function refresh(){renderHead();renderFilters();renderList()}
+(async()=>{idb=await openDB();const d=await load();if(d&&Array.isArray(d.entries))DB={entries:norm(d.entries),notes:d.notes||'',photos:d.photos||{}};refresh()})();
+}
+</script>
+</body>
+</html>
